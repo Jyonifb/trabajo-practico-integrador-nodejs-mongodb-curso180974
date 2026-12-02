@@ -1,6 +1,7 @@
 import express from "express"
 import mongoose from "mongoose"
 import cors from "cors"
+import { HTTP_MESSAGES } from "./constants/index.js"
 
 process.loadEnvFile()
 const PORT = process.env.PORT
@@ -42,16 +43,62 @@ app.get("/", (req, res) => {
   })
 })
 
+app.get("/books/search", async (req, res) => {
+  const { title, author, genre, year } = req.query
+  const filters = {}
+
+  if (title) {
+    filters.title = new RegExp(title, "i")
+  }
+
+  if (author) {
+    filters.author = new RegExp(author, "i")
+  }
+
+  if (genre) {
+    filters.genre = new RegExp(genre, "i")
+  }
+
+   if (year) {
+    filters.year = new Number(year)
+  }
+
+  const books = await Book.find(filters)
+  res.json(books)
+})
+
 // GET Books
 app.get("/books", async (req,res) => {
-
+  try{
     const books = await Book.find()
     res.json(books)
+  }
+  catch (error){
+    if (error.name === "MongooseError") {
+      return res.status(500).json({ error: HTTP_MESSAGES.mongooseError })
+    }
+    res.status(500).json({error: HTTP_MESSAGES.getErrorBooks})
+  }  
+})
+
+// GET Book by Id
+app.get("/books/:id", async (req,res) => {
+  try{
+    const book = await Book.findOne()
+    res.json(book)
+  }
+  catch (error){
+    if (error.name === "MongooseError") {
+      return res.status(500).json({ error: HTTP_MESSAGES.mongooseError })
+    }
+    res.status(500).json({error: HTTP_MESSAGES.getErrorBooks})
+  }  
 })
 
 // CREATE - POST Book
 app.post("/books", async (req,res) => {
-  const body = req.body
+  try {
+    const body = req.body
   const {title, author, year } = body
   const currentYear = new Date().getFullYear()
 
@@ -72,34 +119,57 @@ app.post("/books", async (req,res) => {
     
     const newBook = await Book.create(body)
     res.status(201).json(newBook)
+  } catch (error) {
+    res.status(500).json({ error: HTTP_MESSAGES.createErrorBook })
+  }
 })
 
 // UPDATE Book
 app.patch("/books/:id", async (req, res) => {
-  const id = req.params.id
-  const body = req.body
-  const updatedBook = await Book.findByIdAndUpdate(id, body, { new: true })
-  if (!updatedBook) {
-    return res.status(404).json({ error: "El libro no se encuentra en nuestra base de datos" })
+  try {
+    const id = req.params.id
+    const body = req.body
+
+    if (!mongoose.isValidObjectId(id)) {
+      const error = new Error("ID no valido")
+      error.name = "invalidId"
+      throw error
+    }
+
+    const updatedBook = await Book.findByIdAndUpdate(id, body, { new: true })
+    if (!updatedBook) {
+        return res.status(404).json({ error: "El libro no se encuentra en la base de datos" })
   }
   res.json(updatedBook)
+  } catch (error) {
+     if (error.name === "invalidId") {
+      return res.status(400).json({ error: "ID invalido, debe ser en formato ObjectId" })
+    }
+    res.status(500).json({ error: HTTP_MESSAGES.patchErrorBook })
+  }
 })
 
-// Delete Book
+// DELETE Book
 app.delete("/books/:id", async (req, res) => {
   try {
     const id = req.params.id
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ error: "ID invalido, debe ser en formato ObjectId" })
+    }
+
     const deletedBook = await Book.findByIdAndDelete(id)
     if (!deletedBook) {
-      return res.status(404).json({ error: "El libro no se encuentra en nuestra base de datos" })
+      return res.status(404).json({ error: "El libro no se encuentra en la base de datos" })
     }
     res.json({ message: "Libro borrado exitosamente" })
   } catch (error) {
-    if (error.name === "CastError") {
-      res.status(400).json({ error: "El ID debe ser formato ObjectID" })
-    }
     res.status(500).json({ error: "Error, intenta más tarde..." })
   }
+})
+
+app.use("", (req, res) => {
+    res.status(404).json({ message: "No se encuentra el recurso" })
 })
 
 
