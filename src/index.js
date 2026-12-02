@@ -35,16 +35,20 @@ const Book = mongoose.model("Book", bookSchema)
 
 // GET Status
 app.get("/", (req, res) => {
-  res.json({
-    status: {
-      ok: true,
-      description: "All Systems Operational"
-    }
-  })
+  try {
+    res.json({
+      status: {
+        ok: true,
+        description: "All Systems Operational"
+      }
+    })
+  } catch (error) {
+    res.status(500).json({ error: "Los servicios no se ecuentran disponibles" })
+  }
 })
 
 app.get("/books/search", async (req, res) => {
-  const { title, author, genre, year } = req.query
+  const { title, author, genre, year, yearFrom, yearTo, results, offset } = req.query
   const filters = {}
 
   if (title) {
@@ -63,8 +67,23 @@ app.get("/books/search", async (req, res) => {
     filters.year = new Number(year)
   }
 
+   if (yearFrom || yearTo) {
+        filters.year = {}
+
+        if (yearTo) {
+        filters.year.$lte = Number(yearTo)
+        }
+        if (yearFrom) {
+        filters.year.$gte = Number(yearFrom)
+        }
+        //console.log(filters)
+    }
+
   const books = await Book.find(filters)
+        .limit(results ? results : 0)
+        .skip(offset ? offset : 0)
   res.json(books)
+
 })
 
 // GET Books
