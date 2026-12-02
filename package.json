@@ -1,0 +1,20 @@
+{
+  "name": "trabajo-practico-integrador-nodejs-mongodb-curso180974-jb",
+  "version": "1.0.0",
+  "description": "",
+  "main": "./src/index.js",
+  "scripts": {
+    "dev": "node --watch ./src/index.js"
+  },
+  "keywords": [
+    "node",
+    "javascript",
+    "mongodb",
+    "api"
+  ],
+  "type": "module",
+  "dependencies": {
+    "express": "^5.3.0",
+    "mongoose": "^9.13.1"
+  }
+}
