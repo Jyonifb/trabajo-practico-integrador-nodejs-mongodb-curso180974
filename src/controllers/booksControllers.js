@@ -3,6 +3,7 @@ import { HTTP_MESSAGES } from "../constants/index.js"
 import mongoose from "mongoose"
 import { successResponse } from "../utils/index.js"
 import { errorResponse } from "../utils/index.js"
+import { bookSchema } from "../validators/bookvalidators.js"
   
 const filtersBooks = async (req, res) => {
     const { title, author, genre, year, yearFrom, yearTo, results, offset } = req.query
@@ -83,7 +84,9 @@ const getBookById = async (req,res) => {
 const postBook = async (req,res) => {
   try {
     const body = req.body
-  const {title, author, year } = body
+
+
+ /*const {title, author, year } = body
   const currentYear = new Date().getFullYear()
 
   if (!title || !author) {
@@ -92,9 +95,26 @@ const postBook = async (req,res) => {
 
   if (year > currentYear) {
     return res.status(400).json({ error: `El año de no puede ser mayor al año actual` })
-  }
+  }*/
 
-  const foundBook = await Book.findOne({ title })
+  const validation = bookSchema.safeParse(body)
+
+  if(!validation){
+    const errors = validation.error.issues.map(e => ({
+            origin: e.path[0],
+            message: e.message
+        }))
+         return res.status(400).json(
+         errorResponse(
+              "Error de validación",
+          errors
+        )
+      )
+    }
+
+
+
+  const foundBook = await Book.findOne({ title: body.title })
 
   if (foundBook) {
     return res.status(409).json({ error: "El libro ya existe en la base de datos" })
@@ -119,6 +139,21 @@ const patchBook = async (req, res) => {
       const error = new Error("ID no valido")
       error.name = "invalidId"
       throw error
+    }
+
+    const validation = bookSchema.partial().safeParse(body)
+
+    if(!validation){
+        const errors = validation.error.issues.map(e => ({
+                origin: e.path[0],
+                message: e.message
+            }))
+            return res.status(400).json(
+            errorResponse(
+                "Error de validación",
+            errors
+            )
+        )
     }
 
     const updatedBook = await Book.findByIdAndUpdate(id, body, { new: true })

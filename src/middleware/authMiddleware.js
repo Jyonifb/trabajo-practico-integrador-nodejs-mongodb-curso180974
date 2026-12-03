@@ -24,6 +24,7 @@ const authMiddleware = (req, res, next) => {
     if (error.name === "JsonWebTokenError") {
       return res.status(401).json({ error: "Token invalido" })
     }
+    res.status(500).json({ error: "Token invalido" })
   }
 }
 
