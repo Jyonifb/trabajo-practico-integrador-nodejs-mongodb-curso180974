@@ -3,6 +3,7 @@ import bcryptjs from "bcryptjs"
 import { HTTP_MESSAGES } from "../constants/index.js"
 import jwt from "jsonwebtoken"
 import mongoose from "mongoose"
+import { successResponse } from "../utils/index.js"
 
 const getUsers = async (req, res) => {
     const users = await User.find()
@@ -42,7 +43,7 @@ const registerUsers = async (req, res) => {
       password: passwordEncrypted
     })
 
-    return res.json(newUser)
+    return res.json(successResponse(newUser, "Usuario creado exitosamente"))
   } catch (error) {
     res.status(500).json({ error: "Error interno del servidor" })
   }
@@ -71,7 +72,7 @@ const loginUser = async (req,res) => {
     const token = jwt.sign({ name: foundUser.name }, "contraseñasupersecreta", { expiresIn: "1h"})
     //console.log(token)
 
-    res.json({token})
+    res.json(successResponse(token, "Login Exitoso"))
   }
   catch (error){
     if (error.name === "MongooseError") {
@@ -96,7 +97,7 @@ const getUserById = async (req,res) => {
     //const foundUser = await User.findOne({_id: id})
     const foundUser = await User.findById(id)
 
-    res.json(foundUser)
+    res.json(successResponse(foundUser, "Usuario encontrado exitosamente"))
   }
   catch (error){
     if (error.name === "MongooseError") {

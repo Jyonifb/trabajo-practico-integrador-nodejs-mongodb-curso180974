@@ -1,6 +1,8 @@
 import { Book } from "../models/bookModel.js"
 import { HTTP_MESSAGES } from "../constants/index.js"
 import mongoose from "mongoose"
+import { successResponse } from "../utils/index.js"
+import { errorResponse } from "../utils/index.js"
   
 const filtersBooks = async (req, res) => {
     const { title, author, genre, year, yearFrom, yearTo, results, offset } = req.query
@@ -45,24 +47,22 @@ const filtersBooks = async (req, res) => {
 const getBooks = async (req,res) => {
   try{
     const books = await Book.find()
-    res.json({
-        succes: true,
-        data: books,
-        message: "Libros Obtenidos con Exito"
-    })
+    res.json(successResponse(books, "Libros Obtenidos con Exito" ))
   }
   catch (error){
     if (error.name === "MongooseError") {
-      return res.status(500).json({
-        succes: false,
-        message: { error: HTTP_MESSAGES.mongooseError }
-    })
+      return res.status(500).json(errorResponse(
+        HTTP_MESSAGES.mongooseError, 
+        error.message
+        )
+      )
     }
-    res.status(500).json({
-        succes: false,
-        message: {error: HTTP_MESSAGESSSAGES.getErrorBooks}
-    })
-  }  
+    }
+    res.status(500).json(errorResponse(
+        HTTP_MESSAGES.getErrorBooks,
+        error.message
+      )
+    )
 }
 
 // GET Book by Id
@@ -102,7 +102,8 @@ const postBook = async (req,res) => {
 
     
     const newBook = await Book.create(body)
-    res.status(201).json(newBook)
+    res.status(201).json(successResponse(newBook, "Libro creado exitosamente")
+    )
   } catch (error) {
     res.status(500).json({ error: HTTP_MESSAGES.createErrorBook })
   }
@@ -124,7 +125,7 @@ const patchBook = async (req, res) => {
     if (!updatedBook) {
         return res.status(404).json({ error: "El libro no se encuentra en la base de datos" })
   }
-  res.json(updatedBook)
+  res.json(successResponse(updatedBook, "Libro actualizado exitosamente"))
   } catch (error) {
      if (error.name === "invalidId") {
       return res.status(400).json({ error: "ID invalido, debe ser en formato ObjectId" })
@@ -146,7 +147,7 @@ const deleteBook = async (req, res) => {
     if (!deletedBook) {
       return res.status(404).json({ error: "El libro no se encuentra en la base de datos" })
     }
-    res.json({ message: "Libro borrado exitosamente" })
+    res.json(successResponse(deleteBook, "Libro borrado exitosamente"))
   } catch (error) {
     res.status(500).json({ error: "Error, intenta más tarde..." })
   }
