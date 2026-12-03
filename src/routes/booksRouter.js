@@ -3,6 +3,7 @@ import { getBooks, getBookById, filtersBooks, postBook, patchBook, deleteBook } 
 
 const booksRouter = Router()
 
+// SEARCH Books
 booksRouter.get("/search", filtersBooks)
 
 // GET Books
