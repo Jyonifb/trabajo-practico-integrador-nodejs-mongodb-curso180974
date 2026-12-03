@@ -3,6 +3,7 @@ import cors from "cors"
 import { booksRouter } from "./routes/booksRouter.js"
 import { connectMongoDb } from "./config/connectMongoDb.js"
 import { usersRouter } from "./routes/usersRouter.js"
+import { authMiddleware } from "./middleware/authMiddleware.js"
 
 process.loadEnvFile()
 const PORT = process.env.PORT
@@ -27,7 +28,7 @@ app.get("/", (req, res) => {
 })
 
 // Router de Libros
-app.use("/books", booksRouter)
+app.use("/books", authMiddleware, booksRouter)
 
 app.use("/users", usersRouter)
 

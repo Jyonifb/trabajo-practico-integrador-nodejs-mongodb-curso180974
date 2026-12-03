@@ -45,13 +45,23 @@ const filtersBooks = async (req, res) => {
 const getBooks = async (req,res) => {
   try{
     const books = await Book.find()
-    res.json(books)
+    res.json({
+        succes: true,
+        data: books,
+        message: "Libros Obtenidos con Exito"
+    })
   }
   catch (error){
     if (error.name === "MongooseError") {
-      return res.status(500).json({ error: HTTP_MESSAGES.mongooseError })
+      return res.status(500).json({
+        succes: false,
+        message: { error: HTTP_MESSAGES.mongooseError }
+    })
     }
-    res.status(500).json({error: HTTP_MESSAGESSSAGES.getErrorBooks})
+    res.status(500).json({
+        succes: false,
+        message: {error: HTTP_MESSAGESSSAGES.getErrorBooks}
+    })
   }  
 }
 

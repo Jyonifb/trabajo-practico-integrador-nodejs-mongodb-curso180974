@@ -1,6 +1,8 @@
 import { User } from "../models/userModel.js"
 import bcryptjs from "bcryptjs"
 import { HTTP_MESSAGES } from "../constants/index.js"
+import jwt from "jsonwebtoken"
+import mongoose from "mongoose"
 
 const getUsers = async (req, res) => {
     const users = await User.find()
@@ -18,6 +20,11 @@ const registerUsers = async (req, res) => {
 
     if (!name || !email || !password) {
       return res.status(400).json({ error: "Todos los datos son requeridos" })
+    }
+
+     // validación de datos
+    if (!email.endsWith("@gmail.com")) {
+      return res.status(400).json({ error: "El correo es solo valido con gmail" })
     }
 
     const foundUser = await User.findOne({ email })
@@ -61,7 +68,10 @@ const loginUser = async (req,res) => {
       return res.status(401).json({ error: "Credenciales invalidas" })
     }
 
-    res.json({message: "Logueado"})
+    const token = jwt.sign({ name: foundUser.name }, "contraseñasupersecreta", { expiresIn: "1h"})
+    //console.log(token)
+
+    res.json({token})
   }
   catch (error){
     if (error.name === "MongooseError") {
@@ -74,8 +84,19 @@ const loginUser = async (req,res) => {
 
 const getUserById = async (req,res) => {
   try{
-    const user = await User.findOne()
-    res.json(user)
+
+    const id = req.params.id
+
+    if (!mongoose.isValidObjectId(id)) {
+        const error = new Error("ID no valido")
+        error.name = "invalidId"
+        throw error
+    }
+    
+    //const foundUser = await User.findOne({_id: id})
+    const foundUser = await User.findById(id)
+
+    res.json(foundUser)
   }
   catch (error){
     if (error.name === "MongooseError") {
