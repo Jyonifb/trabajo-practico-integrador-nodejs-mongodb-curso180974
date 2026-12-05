@@ -14,7 +14,7 @@ app.use(express.json())
 app.use(cors())
 
 // GET Status
-app.get("/", (req, res) => {
+app.get("/health", (req, res) => {
   try {
     res.json({
       status: {
