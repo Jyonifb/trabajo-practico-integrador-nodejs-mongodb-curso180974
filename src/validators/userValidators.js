@@ -3,7 +3,7 @@ import z from "zod"
 const registerSchema = z.object({
   name: z.string().trim().min(3, "El nombre debe tener al menos 3 caracteres"),
   email: z.string().trim().email("El correo electrónico no es válido"),
-  password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres")
+  password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres")
 })
 
 const loginSchema = z.object({

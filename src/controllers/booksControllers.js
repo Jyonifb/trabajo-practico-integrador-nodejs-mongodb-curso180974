@@ -69,14 +69,17 @@ const getBooks = async (req,res) => {
 // GET Book by Id
 const getBookById = async (req,res) => {
   try{
-    const book = await Book.findOne()
-    res.json(book)
+
+    const id = req.params.id
+
+    const book = await Book.findById(id)
+    res.json(successResponse(book, "Libro Obtenido con Exito" ))
   }
   catch (error){
     if (error.name === "MongooseError") {
-      return res.status(500).json({ error: HTTP_MESSAGES.mongooseError })
+      return res.status(500).json(errorResponse( HTTP_MESSAGES.mongooseError, error.message))
     }
-    res.status(500).json({error: HTTP_MESSAGES.getErrorBooks})
+    res.status(500).json(errorResponse(HTTP_MESSAGES.getErrorBooks, error.message))
   }  
 }
 
@@ -112,20 +115,40 @@ const postBook = async (req,res) => {
       )
     }
 
-
-
-  const foundBook = await Book.findOne({ title: body.title })
+  const foundBook = await Book.findOne({
+      title: validation.data.title
+    })
 
   if (foundBook) {
-    return res.status(409).json({ error: "El libro ya existe en la base de datos" })
+    return res.status(409).json(errorResponse("El libro ya existe en la base de datos", error.message))
   }
 
     
     const newBook = await Book.create(body)
+
     res.status(201).json(successResponse(newBook, "Libro creado exitosamente")
     )
   } catch (error) {
-    res.status(500).json({ error: HTTP_MESSAGES.createErrorBook })
+
+    if (error.name === "ValidationError") {
+      return res.status(400).json(
+        errorResponse(
+          "Error de validación de Mongoose",
+          error.message
+        )
+      )
+    }
+
+    // Error de duplicado
+    if (error.code === 11000) {
+      return res.status(409).json(
+        errorResponse(
+          "El libro ya existe en la base de datos"
+        )
+      )
+    }
+
+    res.status(500).json(errorResponse(HTTP_MESSAGES.createErrorBook, error.message))
   }
 }
 
@@ -136,9 +159,10 @@ const patchBook = async (req, res) => {
     const body = req.body
 
     if (!mongoose.isValidObjectId(id)) {
-      const error = new Error("ID no valido")
-      error.name = "invalidId"
-      throw error
+      return res.status(400).json(
+        errorResponse(
+          "ID inválido, debe ser en formato ObjectId"
+        ))
     }
 
     const validation = bookSchema.partial().safeParse(body)
@@ -156,16 +180,59 @@ const patchBook = async (req, res) => {
         )
     }
 
-    const updatedBook = await Book.findByIdAndUpdate(id, body, { new: true })
+    if (Object.keys(validation.data).length === 0) {
+      return res.status(400).json(
+        errorResponse(
+          "Se requiere al menos un campo para actualizar"
+        )
+      )
+    }
+
+    if (validation.data.title) {
+      const foundBook = await Film.findOne({
+        title: validation.data.title,
+        _id: { $ne: id }
+    })
+
+     if (foundBook) {
+        return res.status(409).json(
+          errorResponse(
+            "Ya existe otro libro con este título"
+          )
+        )
+      }
+    }
+
+    const updatedBook = await Book.findByIdAndUpdate(
+      id,
+      validation.data,
+      {
+        new: true,
+        runValidators: true
+      })
+
+
     if (!updatedBook) {
-        return res.status(404).json({ error: "El libro no se encuentra en la base de datos" })
+        return res.status(404).json(errorResponse("El libro no se encuentra en la base de datos" ))
   }
   res.json(successResponse(updatedBook, "Libro actualizado exitosamente"))
+
   } catch (error) {
-     if (error.name === "invalidId") {
-      return res.status(400).json({ error: "ID invalido, debe ser en formato ObjectId" })
+     if (error.name === "ValidationError") {
+      return res.status(400).json(
+        errorResponse(
+          "Error de validación de Mongoose",
+          error.message
+        )
+      )
     }
-    res.status(500).json({ error: HTTP_MESSAGES.patchErrorBook })
+
+    return res.status(500).json(
+      errorResponse(
+        HTTP_MESSAGES.patchErrorBook,
+        error.message
+      )
+    )
   }
 }
 
@@ -175,16 +242,23 @@ const deleteBook = async (req, res) => {
     const id = req.params.id
 
     if (!mongoose.isValidObjectId(id)) {
-      return res.status(400).json({ error: "ID invalido, debe ser en formato ObjectId" })
+      return res.status(400).json(
+        errorResponse(
+          "ID inválido, debe ser en formato ObjectId"
+        )
+      )
     }
 
     const deletedBook = await Book.findByIdAndDelete(id)
+
     if (!deletedBook) {
-      return res.status(404).json({ error: "El libro no se encuentra en la base de datos" })
+      return res.status(404).json(
+        errorResponse( "El libro no se encuentra en la base de datos"))
     }
     res.json(successResponse(deleteBook, "Libro borrado exitosamente"))
   } catch (error) {
-    res.status(500).json({ error: "Error, intenta más tarde..." })
+    res.status(500).json(
+      errorResponse("Error, intenta más tarde...", error.message))
   }
 }
 
