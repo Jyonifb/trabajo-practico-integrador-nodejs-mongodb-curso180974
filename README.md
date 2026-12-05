@@ -1,13 +1,12 @@
 # Biblioteca Digital API
 
-API REST para administrar libros y usuarios, desarrollada con Node.js, Express, TypeScript, MongoDB y Mongoose.
+API REST para administrar libros y usuarios, desarrollada con Node.js, Express, MongoDB y Mongoose.
 
 ## Requisitos previos
 
 - Node.js 20 o superior
 - npm
 - MongoDB local o una instancia de MongoDB Atlas
-- Git (opcional, para publicar el proyecto)
 
 ## Instalación
 
@@ -53,24 +52,27 @@ La API queda disponible en `http://localhost:3000` (o en el puerto configurado).
 ```text
 src/
 ├── config/
-│   └── database.ts
+│   └── connetMongoDb.js
+├── constants/
+│   └── index.js
 ├── controllers/
-│   ├── auth.controller.ts
-│   └── book.controller.ts
+│   ├── booksController.js
+│   └── usersController.js
 ├── middleware/
-│   ├── auth.middleware.ts
-│   └── error.middleware.ts
+│   └── authMiddleware.js
 ├── models/
-│   ├── Book.ts
-│   └── User.ts
+│   ├── BookModel.js
+│   └── UserModel.js
 ├── routes/
-│   ├── auth.routes.ts
-│   └── book.routes.ts
+│   ├── bookRouter.js
+│   └── userRouter.js
+├── utils/
+│   └── index.js
 ├── validators/
-│   ├── auth.validator.ts
-│   └── book.validator.ts
-├── app.ts
-└── server.ts
+│   ├── bookValidator.js
+│   └── userValidator.js
+├── index.js
+└── .env
 ```
 
 ## Endpoints
